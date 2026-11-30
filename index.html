@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ Super Penalty</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, #1e293b, #080b14);
+  font-family: Arial, Helvetica, sans-serif;
+  color: white;
+  overflow: hidden;
+}
+
+#game-container {
+  position: relative;
+  width: min(100vw, 800px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #166534;
+  border-radius: 12px;
+  box-shadow: 0 0 35px #00ff4444;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ui-layer {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: .25s;
+  z-index: 20;
+  padding: 15px;
+}
+
+.ui-layer.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(25px, 6vw, 56px);
+  color: #ffd700;
+  text-shadow: 0 0 18px #ffae00;
+}
+
+h2 {
+  margin: 10px 0 20px;
+  font-size: clamp(20px, 4vw, 32px);
+}
+
+p {
+  color: #ddd;
+}
+
+.btn {
+  padding: 12px 28px;
+  border: none;
+  border-radius: 40px;
+  color: white;
+  background: linear-gradient(45deg, #ff0055, #ff6600);
+  font-size: clamp(14px, 3vw, 19px);
+  font-weight: 900;
+  cursor: pointer;
+  margin: 7px;
+  transition: transform .15s, filter .15s;
+}
+
+.btn:hover {
+  transform: scale(1.05);
+  filter: brightness(1.2);
+}
+
+.btn-secondary {
+  background: linear-gradient(45deg, #0099ff, #4646df);
+}
+
+.btn:active {
+  transform: scale(.95);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  max-width: 420px;
+  margin: 15px auto;
+}
+
+.level-btn {
+  aspect-ratio: 1;
+  min-width: 55px;
+  border: 2px solid white;
+  border-radius: 12px;
+  background: #ffffff18;
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.level-btn.unlocked:hover {
+  background: #ffd700;
+  color: black;
+  transform: scale(1.05);
+}
+
+.level-btn.locked {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.level-btn.completed {
+  background: #16a34a;
+  border-color: #4ade80;
+}
+
+.level-btn.boss {
+  border-color: #ff3030;
+  color: #ff5050;
+}
+
+.character-select {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.char-card {
+  background: #222;
+  border: 2px solid #555;
+  padding: 12px;
+  border-radius: 12px;
+  width: 110px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.char-card.selected {
+  border-color: gold;
+  background: #444;
+  box-shadow: 0 0 15px #ffd700aa;
+}
+
+.char-icon {
+  font-size: 38px;
+}
+
+.char-card small {
+  display: block;
+  margin-top: 5px;
+  color: #aaa;
+}
+
+#hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: clamp(12px, 2.5vw, 19px);
+  font-weight: bold;
+  text-shadow: 2px 2px 5px black;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#hud.hidden {
+  display: none;
+}
+
+.hud-item {
+  background: rgba(0,0,0,.45);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+#bossHealth {
+  display: none;
+  color: #ff4040;
+}
+
+#crosshair {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 2px solid white;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: none;
+  z-index: 10;
+  filter: drop-shadow(0 0 4px black);
+}
+
+#crosshair::before,
+#crosshair::after {
+  content: "";
+  position: absolute;
+  background: white;
+}
+
+#crosshair::before {
+  width: 2px;
+  height: 100%;
+  left: 50%;
+}
+
+#crosshair::after {
+  width: 100%;
+  height: 2px;
+  top: 50%;
+}
+
+.msg-box {
+  padding: 25px;
+  border: 2px solid gold;
+  border-radius: 20px;
+  background: #111;
+  max-width: 95%;
+}
+
+#resultDesc {
+  font-size: 18px;
+}
+
+@media(max-width: 500px) {
+  #game-container {
+    border-radius: 0;
+  }
+
+  .grid {
+    gap: 6px;
+  }
+
+  .level-btn {
+    min-width: 45px;
+  }
+
+  .char-card {
+    width: 95px;
+    padding: 8px;
+  }
+
+  .hud-item {
+    padding: 6px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="game-container">
+
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-item">🏆 <span id="levelDisplay">1</span></div>
+    <div class="hud-item">⚽ <span id="scoreDisplay">0</span>/<span id="totalDisplay">5</span></div>
+    <div class="hud-item" id="bossHealth">
+      👹 <span id="hpVal">100</span> HP
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+
+  <!-- MENU -->
+  <div id="menu" class="ui-layer active">
+    <h1>⚽ SUPER PENALTY</h1>
+    <p>Mire e acerte o gol!</p>
+    <p>Segure e arraste para mirar. Solte para chutar.</p>
+
+    <button class="btn" onclick="game.showLevelSelect()">JOGAR</button>
+    <button class="btn btn-secondary" onclick="game.showCharSelect()">JOGADORES</button>
+  </div>
+
+  <!-- NÍVEIS -->
+  <div id="levelSelect" class="ui-layer">
+    <h2>SELECIONE O NÍVEL</h2>
+    <div class="grid" id="levelGrid"></div>
+    <button class="btn btn-secondary" onclick="game.showMenu()">VOLTAR</button>
+  </div>
+
+  <!-- PERSONAGENS -->
+  <div id="charSelect" class="ui-layer">
+    <h2>ESCOLHA SEU ATLETA</h2>
+
+    <div class="character-select">
+      <div class="char-card selected" onclick="game.selectChar(0)">
+        <div class="char-icon">🦁</div>
+        <b>FORTE</b>
+        <small>Chute poderoso</small>
+      </div>
+
+      <div class="char-card" onclick="game.selectChar(1)">
+        <div class="char-icon">🐆</div>
+        <b>ÁGIL</b>
+        <small>Chute veloz</small>
+      </div>
+
+      <div class="char-card" onclick="game.selectChar(2)">
+        <div class="char-icon">🦉</div>
+        <b>PRECISO</b>
+        <small>Mira melhor</small>
+      </div>
+    </div>
+
+    <button class="btn btn-secondary" onclick="game.showMenu()">VOLTAR</button>
+  </div>
+
+  <!-- RESULTADO -->
+  <div id="resultScreen" class="ui-layer">
+    <div class="msg-box">
+      <h1 id="resultTitle">GOL!</h1>
+      <p id="resultDesc"></p>
+
+      <button class="btn" onclick="game.nextLevel()">CONTINUAR</button>
+      <button class="btn btn-secondary" onclick="game.showLevelSelect()">MAPA</button>
+      <button class="btn btn-secondary" onclick="game.retryLevel()">TENTAR NOVAMENTE</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+const CONFIG = {
+  goal: {
+    left: 200,
+    right: 600,
+    top: 150,
+    bottom: 350
+  },
+  ballStart: {
+    x: 400,
+    y: 500
+  },
+  gravity: 0.12,
+  ballRadius: 15
+};
+
+const CHARACTERS = [
+  { name: "FORTE", power: 26, accuracy: 0.0 },
+  { name: "ÁGIL", power: 34, accuracy: 0.0 },
+  { name: "PRECISO", power: 25, accuracy: 0.0 }
+];
+
+// LEVELS
+const LEVELS = [];
+
+for (let i = 1; i <= 12; i++) {
+  let shots = 5;
+  let required = Math.min(5, Math.ceil(2 + i * 0.15));
+  let speed = 1 + i * 0.35;
+  let name = "Treino " + i;
+  let type = "normal";
+
+  if (i === 1) name = "Aquecimento";
+  if (i === 5) name = "Copa Estadual";
+  if (i === 8) name = "Liga Regional";
+
+  if (i === 12) {
+    name = "MORANGO, O IMBATÍVEL";
+    type = "boss";
+    shots = 10;
+    required = 8;
+    speed = 5;
+  }
+
+  LEVELS.push({
+    id: i,
+    name,
+    type,
+    shots,
+    required,
+    keeperSpeed: speed,
+    unlocked: i === 1,
+    completed: false
+  });
+}
+
+// PROGRESSO SALVO
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("superPenaltyProgress"));
+    if (saved) {
+      LEVELS.forEach((lvl, i) => {
+        lvl.unlocked = saved[i]?.unlocked ?? lvl.unlocked;
+        lvl.completed = saved[i]?.completed ?? false;
+      });
+    }
+  } catch(e) {}
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(
+      "superPenaltyProgress",
+      JSON.stringify(LEVELS.map(l => ({
+        unlocked: l.unlocked,
+        completed: l.completed
+      })))
+    );
+  } catch(e) {}
+}
+
+loadProgress();
+
+class Game {
+  constructor() {
+    this.state = "MENU";
+
+    this.currentLevelIdx = 0;
+    this.selectedChar = 0;
+
+    this.score = 0;
+    this.shotsLeft = 5;
+    this.bossHP = 100;
+
+    this.keeper = {
+      x: 400,
+      y: 350,
+      w: 60,
+      h: 100,
+      dir: 1,
+      speed: 2
+    };
+
+    this.ball = {};
+    this.aim = { x: 400, y: 250 };
+
+    this.pointerDown = false;
+    this.shotResolved = false;
+    this.shotCooldown = false;
+
+    this.particles = [];
+    this.message = "";
+    this.messageTimer = 0;
+
+    this.bindEvents();
+    this.resetBall();
+    this.loop();
+  }
+
+  get level() {
+    return LEVELS[this.currentLevelIdx];
+  }
+
+  bindEvents() {
+    canvas.addEventListener("pointermove", e => {
+      if (this.state !== "AIMING") return;
+
+      const rect = canvas.getBoundingClientRect();
+
+      const scaleX = W / rect.width;
+      const scaleY = H / rect.height;
+
+      this.aim.x = (e.clientX - rect.left) * scaleX;
+      this.aim.y = (e.clientY - rect.top) * scaleY;
+
+      this.limitAim();
+      this.updateCrosshair();
+    });
+
+    canvas.addEventListener("pointerdown", e => {
+      if (this.state !== "AIMING") return;
+
+      e.preventDefault();
+      this.pointerDown = true;
+      canvas.setPointerCapture?.(e.pointerId);
+    });
+
+    canvas.addEventListener("pointerup", e => {
+      if (!this.pointerDown) return;
+
+      this.pointerDown = false;
+
+      if (this.state === "AIMING") {
+        this.shoot();
+      }
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+      this.pointerDown = false;
+    });
+  }
+
+  limitAim() {
+    this.aim.x = Math.max(70, Math.min(730, this.aim.x));
+    this.aim.y = Math.max(100, Math.min(390, this.aim.y));
+  }
+
+  updateCrosshair() {
+    const cross = document.getElementById("crosshair");
+    const rect = canvas.getBoundingClientRect();
+
+    cross.style.left = (this.aim.x / W * rect.width) + "px";
+    cross.style.top = (this.aim.y / H * rect.height) + "px";
+  }
+
+  setUI(id) {
+    document.querySelectorAll(".ui-layer").forEach(el => {
+      el.classList.remove("active");
+    });
+
+    document.getElementById(id).classList.add("active");
+
+    const playing = id === "game-container";
+
+    document.getElementById("hud").classList.toggle("hidden", !playing);
+
+    document.getElementById("crosshair").style.display =
+      this.state === "AIMING" ? "block" : "none";
+  }
+
+  showMenu() {
+    this.state = "MENU";
+    this.setUI("menu");
+  }
+
+  showLevelSelect() {
+    this.state = "LEVEL_SELECT";
+
+    const grid = document.getElementById("levelGrid");
+    grid.innerHTML = "";
+
+    LEVELS.forEach((lvl, idx) => {
+      const btn = document.createElement("button");
+
+      btn.className =
+        "level-btn " +
+        (lvl.unlocked ? "unlocked " : "locked ") +
+        (lvl.completed ? "completed " : "") +
+        (lvl.type === "boss" ? "boss" : "");
+
+      btn.textContent = lvl.type === "boss" ? "👹" : lvl.id;
+      btn.title = lvl.name;
+
+      btn.disabled = !lvl.unlocked;
+
+      if (lvl.unlocked) {
+        btn.onclick = () => this.startLevel(idx);
+      }
+
+      grid.appendChild(btn);
+    });
+
+    this.setUI("levelSelect");
+  }
+
+  showCharSelect() {
+    this.state = "CHAR_SELECT";
+    this.setUI("charSelect");
+  }
+
+  selectChar(idx) {
+    this.selectedChar = idx;
+
+    document.querySelectorAll(".char-card").forEach((card, i) => {
+      card.classList.toggle("selected", i === idx);
+    });
+  }
+
+  startLevel(idx) {
+    this.currentLevelIdx = idx;
+
+    const lvl = LEVELS[idx];
+
+    this.score = 0;
+    this.shotsLeft = lvl.shots;
+    this.bossHP = 100;
+
+    this.keeper.x = 400;
+    this.keeper.dir = Math.random() > 0.5 ? 1 : -1;
+    this.keeper.speed = lvl.keeperSpeed;
+
+    this.state = "AIMING";
+    this.shotResolved = false;
+    this.shotCooldown = false;
+
+    this.resetBall();
+    this.updateHUD();
+
+    document.getElementById("bossHealth").style.display =
+      lvl.type === "boss" ? "block" : "none";
+
+    document.getElementById("hpVal").textContent = this.bossHP;
+
+    this.setUI("game-container");
+
+    document.getElementById("crosshair").style.display = "block";
+    this.updateCrosshair();
+  }
+
+  resetBall() {
+    this.ball = {
+      x: CONFIG.ballStart.x,
+      y: CONFIG.ballStart.y,
+      vx: 0,
+      vy: 0,
+      radius: CONFIG.ballRadius,
+      scale: 1,
+      active: false
+    };
+
+    this.state = "AIMING";
+    this.shotResolved = false;
+  }
+
+  shoot() {
+    if (this.state !== "AIMING") return;
+    if (this.shotCooldown) return;
+
+    const char = CHARACTERS[this.selectedChar];
+
+    let targetX = this.aim.x;
+    let targetY = this.aim.y;
+
+    // Personagem preciso reduz a dispersão
+    if (this.selectedChar === 2) {
+      targetX += (Math.random() - 0.5) * 4;
+      targetY += (Math.random() - 0.5) * 4;
+    }
+
+    const dx = targetX - this.ball.x;
+    const dy = targetY - this.ball.y;
+
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+    this.ball.vx = (dx / dist) * char.power;
+    this.ball.vy = (dy / dist) * char.power;
+
+    this.ball.active = true;
+
+    this.state = "SHOOTING";
+    this.shotResolved = false;
+
+    document.getElementById("crosshair").style.display = "none";
+  }
+
+  updateKeeper(dt) {
+    if (this.state === "MENU" ||
+        this.state === "LEVEL_SELECT" ||
+        this.state === "CHAR_SELECT") return;
+
+    const boss = this.level.type === "boss";
+
+    // Movimento normal
+    this.keeper.x += this.keeper.dir * this.keeper.speed * dt;
+
+    // Limites do goleiro
+    if (this.keeper.x > 700) {
+      this.keeper.x = 700;
+      this.keeper.dir = -1;
+    }
+
+    if (this.keeper.x < 100) {
+      this.keeper.x = 100;
+      this.keeper.dir = 1;
+    }
+
+    // Chefe acompanha a bola com mais intensidade
+    if (boss && this.state === "SHOOTING") {
+      const diff = this.ball.x - this.keeper.x;
+
+      if (Math.abs(diff) > 10) {
+        this.keeper.x += Math.sign(diff) * this.keeper.speed * dt * 0.8;
+      }
+
+      this.keeper.x = Math.max(100, Math.min(700, this.keeper.x));
+    }
+  }
+
+  updateBall(dt) {
+    if (this.state !== "SHOOTING" || !this.ball.active) return;
+
+    this.ball.x += this.ball.vx * dt;
+    this.ball.y += this.ball.vy * dt;
+
+    this.ball.vy += CONFIG.gravity * dt;
+
+    // Bola diminui com a distância
+    this.ball.scale = Math.max(0.45, this.ball.scale - 0.002 * dt);
+
+    // Verificar cruzamento da linha do gol
+    if (this.ball.y <= CONFIG.goal.bottom && !this.shotResolved) {
+      this.resolveShot();
+    }
+
+    // Bola fora
+    if (
+      this.ball.x < -50 ||
+      this.ball.x > W + 50 ||
+      this.ball.y < -50 ||
+      this.ball.y > H + 50
+    ) {
+      if (!this.shotResolved) {
+        this.resolveMiss("PRA FORA!");
+      }
+    }
+  }
+
+  resolveShot() {
+    if (this.shotResolved) return;
+
+    this.shotResolved = true;
+    this.ball.active = false;
+
+    const insideGoal =
+      this.ball.x > CONFIG.goal.left &&
+      this.ball.x < CONFIG.goal.right;
+
+    // Colisão com goleiro
+    const keeperHit =
+      insideGoal &&
+      this.ball.x > this.keeper.x - 42 &&
+      this.ball.x < this.keeper.x + 42 &&
+      this.ball.y > this.keeper.y - 65 &&
+      this.ball.y < this.keeper.y + this.keeper.h;
+
+    if (keeperHit) {
+      this.resolveMiss("DEFENDEU!");
+      this.spawnParticles(this.ball.x, this.ball.y, "#ffff00");
+
+      if (this.level.type === "boss") {
+        this.bossHP = Math.max(0, this.bossHP - 25);
+        document.getElementById("hpVal").textContent = this.bossHP;
+
+        if (this.bossHP <= 0) {
+          this.score = Math.max(this.score, this.level.required);
+          this.finishLevel(true);
+          return;
+        }
+      }
+
+      return;
+    }
+
+    if (insideGoal) {
+      this.resolveGoal();
+    } else {
+      this.resolveMiss("PRA FORA!");
+    }
+  }
+
+  resolveGoal() {
+    this.score++;
+
+    this.message = "⚽ GOOOOOL!";
+    this.messageTimer = 70;
+
+    this.spawnParticles(this.ball.x, this.ball.y, "#ffffff");
+
+    canvas.style.filter = "brightness(1.7)";
+    setTimeout(() => canvas.style.filter = "", 120);
+
+    this.advanceShot();
+  }
+
+  resolveMiss(msg) {
+    if (this.shotResolved && this.state !== "SHOOTING") return;
+
+    this.shotResolved = true;
+    this.ball.active = false;
+
+    this.message = msg;
+    this.messageTimer = 60;
+
+    canvas.style.filter = "sepia(1) saturate(4)";
+    setTimeout(() => canvas.style.filter = "", 150);
+
+    this.advanceShot();
+  }
+
+  advanceShot() {
+    this.shotsLeft--;
+
+    this.updateHUD();
+
+    if (this.shotsLeft <= 0) {
+      this.finishLevel();
+      return;
+    }
+
+    this.state = "WAITING";
+    this.shotCooldown = true;
+
+    setTimeout(() => {
+      if (this.state !== "WAITING") return;
+
+      this.resetBall();
+      this.shotCooldown = false;
+
+      document.getElementById("crosshair").style.display = "block";
+      this.updateCrosshair();
+    }, 900);
+  }
+
+  finishLevel(forceWin = false) {
+    const won = forceWin || this.score >= this.level.required;
+
+    this.state = "RESULT";
+
+    const title = document.getElementById("resultTitle");
+    const desc = document.getElementById("resultDesc");
+
+    if (won) {
+      title.textContent = this.level.type === "boss" ? "🏆 CAMPEÃO!" : "⚽ GOLAÇO!";
+      title.style.color = "#ffd700";
+
+      desc.textContent =
+        `Você marcou ${this.score} gols! Meta: ${this.level.required}.`;
+
+      this.level.completed = true;
+
+      if (this.currentLevelIdx + 1 < LEVELS.length) {
+        LEVELS[this.currentLevelIdx + 1].unlocked = true;
+      }
+
+      saveProgress();
+    } else {
+      title.textContent = "😢 DERROTA!";
+      title.style.color = "#ff4444";
+
+      desc.textContent =
+        `Você marcou ${this.score} gols. Precisava de ${this.level.required}.`;
+    }
+
+    setTimeout(() => {
+      this.setUI("resultScreen");
+    }, 350);
+  }
+
+  nextLevel() {
+    if (
+      this.level.completed &&
+      this.currentLevelIdx + 1 < LEVELS.length
+    ) {
+      this.startLevel(this.currentLevelIdx + 1);
+    } else {
+      this.showLevelSelect();
+    }
+  }
+
+  retryLevel() {
+    this.startLevel(this.currentLevelIdx);
+  }
+
+  updateHUD() {
+    document.getElementById("levelDisplay").textContent = this.level.name;
+    document.getElementById("scoreDisplay").textContent = this.score;
+    document.getElementById("totalDisplay").textContent = this.level.shots;
+  }
+
+  spawnParticles(x, y, color) {
+    for (let i = 0; i < 18; i++) {
+      this.particles.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 8,
+        vy: (Math.random() - 0.5) * 8,
+        life: 35 + Math.random() * 20,
+        color
+      });
+    }
+  }
+
+  updateParticles(dt) {
+    this.particles.forEach(p => {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 0.15 * dt;
+      p.life -= dt;
+    });
+
+    this.particles = this.particles.filter(p => p.life > 0);
+  }
+
+  drawField() {
+    // Gramado
+    ctx.fillStyle = "#247a45";
+    ctx.fillRect(0, 0, W, H);
+
+    // Faixas
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#2b854e" : "#247a45";
+      ctx.fillRect(i * 100, 0, 100, H);
+    }
+
+    // Campo em perspectiva
+    ctx.fillStyle = "#14532d";
+    ctx.beginPath();
+    ctx.moveTo(0, 200);
+    ctx.lineTo(800, 200);
+    ctx.lineTo(800, 600);
+    ctx.lineTo(0, 600);
+    ctx.closePath();
+    ctx.fill();
+
+    // Faixas de campo
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? "#166534" : "#15803d";
+      ctx.fillRect(i * 100, 200, 100, 400);
+    }
+
+    // Linha
+    ctx.strokeStyle = "#ffffff88";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 550);
+    ctx.lineTo(800, 550);
+    ctx.stroke();
+
+    // Área do gol
+    ctx.strokeStyle = "#ffffffbb";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(130, 350, 540, 180);
+
+    // Área pequena
+    ctx.strokeRect(250, 350, 300, 110);
+  }
+
+  drawGoal() {
+    const g = CONFIG.goal;
+
+    // Sombra
+    ctx.fillStyle = "#00000044";
+    ctx.fillRect(g.left, g.top + 8, g.right - g.left, g.bottom - g.top);
+
+    // Rede
+    ctx.fillStyle = "#ffffff18";
+    ctx.fillRect(g.left, g.top, g.right - g.left, g.bottom - g.top);
+
+    ctx.strokeStyle = "#ffffff44";
+    ctx.lineWidth = 1;
+
+    for (let x = g.left; x <= g.right; x += 20) {
+      ctx.beginPath();
+      ctx.moveTo(x, g.top);
+      ctx.lineTo(x, g.bottom);
+      ctx.stroke();
+    }
+
+    for (let y = g.top; y <= g.bottom; y += 20) {
+      ctx.beginPath();
+      ctx.moveTo(g.left, y);
+      ctx.lineTo(g.right, y);
+      ctx.stroke();
+    }
+
+    // Traves e postes
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(g.left - 8, g.top, 8, g.bottom - g.top);
+    ctx.fillRect(g.right, g.top, 8, g.bottom - g.top);
+    ctx.fillRect(g.left - 8, g.top - 8, g.right - g.left + 16, 12);
+
+    // Brilho
+    ctx.shadowColor = "#ffffff";
+    ctx.shadowBlur = 8;
+    ctx.fillRect(g.left - 8, g.top - 8, g.right - g.left + 16, 12);
+    ctx.shadowBlur = 0;
+  }
+
+  drawKeeper() {
+    const k = this.keeper;
+    const boss = this.level.type === "boss";
+
+    const bodyColor = boss ? "#dc2626" : "#facc15";
+    const armColor = boss ? "#991b1b" : "#ca8a04";
+
+    // Sombra
+    ctx.fillStyle = "#00000044";
+    ctx.beginPath();
+    ctx.ellipse(k.x, k.y + 105, 48, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Corpo
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(k.x - 30, k.y, 60, 85);
+
+    // Cabeça
+    ctx.fillStyle = boss ? "#7f1d1d" : "#f3c28b";
+    ctx.beginPath();
+    ctx.arc(k.x, k.y - 12, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Olhos
+    ctx.fillStyle = "#111";
+    ctx.beginPath();
+    ctx.arc(k.x - 7, k.y - 14, 3, 0, Math.PI * 2);
+    ctx.arc(k.x + 7, k.y - 14, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Braços
+    ctx.fillStyle = armColor;
+    ctx.fillRect(k.x - 42, k.y + 20, 12, 48);
+    ctx.fillRect(k.x + 30, k.y + 20, 12, 48);
+
+    // Luvas
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(k.x - 45, k.y + 60, 18, 15);
+    ctx.fillRect(k.x + 27, k.y + 60, 18, 15);
+
+    // Pernas
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(k.x - 24, k.y + 82, 18, 25);
+    ctx.fillRect(k.x + 6, k.y + 82, 18, 25);
+  }
+
+  drawBall() {
+    const b = this.ball;
+    if (!b.active && this.state !== "AIMING") return;
+
+    const r = b.radius * b.scale;
+
+    // Sombra
+    ctx.fillStyle = "#00000055";
+    ctx.beginPath();
+    ctx.ellipse(b.x + 5, b.y + r + 6, r * 1.3, r * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bola
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#111";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Detalhe
+    ctx.fillStyle = "#111";
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawParticles() {
+    this.particles.forEach(p => {
+      ctx.globalAlpha = Math.min(1, p.life / 30);
+      ctx.fillStyle = p.color;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.globalAlpha = 1;
+  }
+
+  drawMessage() {
+    if (this.messageTimer <= 0) return;
+
+    ctx.save();
+
+    ctx.font = "bold 42px Arial";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = 10;
+
+    ctx.fillText(this.message, 400, 100);
+
+    ctx.restore();
+
+    this.messageTimer--;
+  }
+
+  draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    this.drawField();
+    this.drawGoal();
+    this.drawKeeper();
+    this.drawBall();
+    this.drawParticles();
+    this.drawMessage();
+  }
+
+  update(dt) {
+    this.updateKeeper(dt);
+    this.updateBall(dt);
+    this.updateParticles(dt);
+  }
+
+  loop() {
+    let lastTime = performance.now();
+
+    const frame = now => {
+      const dt = Math.min((now - lastTime) / 16.67, 2.5);
+      lastTime = now;
+
+      this.update(dt);
+      this.draw();
+
+      requestAnimationFrame(frame);
+    };
+
+    requestAnimationFrame(frame);
+  }
+}
+
+const game = new Game();
+</script>
+
+</body>
+</html>
